@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Life Dashboard</title>
+<style>
+:root{--navy:#10243a;--navy2:#183653;--bg:#f3f6fa;--card:#fff;--text:#1d2939;--muted:#667085;--line:#e5eaf0;--green:#15966a;--red:#d84b55;--blue:#3978c6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,"Noto Sans Bengali",sans-serif;color:var(--text)}
+header{background:linear-gradient(120deg,var(--navy),var(--navy2));color:white;padding:22px max(18px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#d4dfeb;font-size:13px}
+button,select,input{font:inherit}button{border:0;border-radius:9px;padding:10px 14px;background:var(--navy2);color:white;cursor:pointer;font-weight:600}button.secondary{background:#eaf0f6;color:var(--navy)}button.danger{background:#fff0f0;color:var(--red)}button.small{padding:6px 9px;font-size:12px}
+main{max-width:1120px;margin:22px auto;padding:0 16px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}.toolbar input,.toolbar select{max-width:190px}
+input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);min-width:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:0 3px 12px #10243a08}
+.stat .label{font-size:13px;color:var(--muted)}.stat .value{font-size:23px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}.income{color:var(--green)}.expense{color:var(--red)}.balance{color:var(--blue)}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:15px}.panel{margin-bottom:15px}.panel h2{font-size:17px;margin:0 0 14px;color:var(--navy)}
+form .fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}form .wide{grid-column:1/-1}form button{margin-top:10px;width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}td .amount{font-weight:700}.table-wrap{overflow-x:auto}
+.empty{color:var(--muted);text-align:center;padding:18px;font-size:13px}.hint{font-size:12px;color:var(--muted);line-height:1.5}.bar{height:9px;background:#edf1f5;border-radius:20px;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:var(--green)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 16px 30px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}header{padding:18px}.stat .value{font-size:19px}}
+@media(max-width:390px){.grid{gap:8px}.stat{padding:12px}.stat .value{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>🌿 My Life Dashboard</h1><p id="subtitle">Your daily life, money and goals — in one place</p></div>
+ <button class="secondary" id="langBtn" onclick="toggleLang()">বাংলা</button>
+</header>
+<main>
+ <div class="toolbar">
+  <label style="font-size:13px;color:#667085" for="month" id="monthLabel">Select month</label>
+  <input type="month" id="month">
+  <button onclick="exportCSV()" id="exportBtn">Export CSV</button>
+  <button class="secondary" onclick="backup()" id="backupBtn">Backup data</button>
+  <label class="secondary" style="padding:9px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600;color:#10243a" id="restoreLabel">Restore backup<input type="file" accept=".json,application/json" id="restoreFile" style="display:none" onchange="restoreData(event)"></label>
+ </div>
+ <section class="grid">
+  <div class="stat"><div class="label" id="incomeLabel">Monthly income</div><div class="value income" id="totalIncome">৳0</div></div>
+  <div class="stat"><div class="label" id="expenseLabel">Monthly expenses</div><div class="value expense" id="totalExpense">৳0</div></div>
+  <div class="stat"><div class="label" id="balanceLabel">Remaining balance</div><div class="value balance" id="remaining">৳0</div></div>
+  <div class="stat"><div class="label" id="savingLabel">Savings added</div><div class="value" id="totalSaving">৳0</div></div>
+ </section>
+ <div class="columns">
+  <div>
+   <section class="panel"><h2 id="expenseTitle">➖ Add an expense</h2>
+    <form id="expenseForm"><div class="fields">
+     <input type="date" id="expenseDate" required>
+     <select id="expenseCategory"><option>Food</option><option>Transport</option><option>Medicine</option><option>Household</option><option>Education</option><option>Bills</option><option>Shopping</option><option>Other</option></select>
+     <input id="expenseItem" placeholder="Item / details" required>
+     <input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="Amount (৳)" required>
+     <select id="payment"><option>Cash</option><option>Bank</option><option>bKash</option><option>Nagad</option><option>Card</option></select>
+     <input id="expenseNote" placeholder="Note (optional)">
+    </div><button type="submit" id="addExpenseBtn">Add expense</button></form>
+   </section>
+   <section class="panel"><h2 id="incomeTitle">➕ Add income</h2>
+    <form id="incomeForm"><div class="fields">
+     <input type="date" id="incomeDate" required><input id="incomeSource" placeholder="Income source" required>
+     <input type="number" id="incomeAmount" min="0.01" step="0.01" placeholder="Amount (৳)" required>
+     <input id="incomeNote" placeholder="Note (optional)">
+    </div><button type="submit" id="addIncomeBtn">Add income</button></form>
+   </section>
+   <section class="panel"><h2 id="savingTitle">🎯 Add savings</h2>
+    <form id="savingForm"><div class="fields">
+     <input type="date" id="savingDate" required><input id="savingGoal" placeholder="Goal / purpose" required>
+     <input type="number" id="savingAmount" min="0.01" step="0.01" placeholder="Amount (৳)" required>
+    </div><button type="submit" id="addSavingBtn">Add savings</button></form>
+   </section>
+  </div>
+  <div>
+   <section class="panel"><h2 id="activityTitle">📅 Daily activity</h2>
+    <form id="activityForm"><div class="fields">
+     <input type="date" id="activityDate" required><input id="activityName" placeholder="Activity (e.g. exercise)" required>
+     <input type="number" id="activityMinutes" min="0" placeholder="Minutes">
+     <input id="activityNote" placeholder="Short note">
+    </div><button type="submit" id="addActivityBtn">Add activity</button></form>
+   </section>
+   <section class="panel"><h2 id="studyTitle">📚 Study tracker</h2>
+    <form id="studyForm"><div class="fields">
+     <input type="date" id="studyDate" required><input id="studySubject" placeholder="Subject / skill" required>
+     <input type="number" id="studyHours" min="0" step="0.25" placeholder="Hours studied" required>
+     <input id="studyNote" placeholder="What did you study?">
+    </div><button type="submit" id="addStudyBtn">Save study session</button></form>
+   </section>
+   <section class="panel"><h2 id="summaryTitle">📊 Monthly category summary</h2><div id="categorySummary"></div></section>
+  </div>
+ </div>
+ <section class="panel"><h2 id="recordsTitle">🧾 This month's records</h2><div class="table-wrap"><table><thead><tr><th id="dateTh">Date</th><th id="typeTh">Type</th><th id="detailsTh">Details</th><th id="amountTh">Amount</th><th id="actionTh">Action</th></tr></thead><tbody id="records"></tbody></table></div></section>
+ <section class="panel"><h2 id="annualTitle">📈 Annual overview</h2><div id="annualSummary" class="hint"></div></section>
+ <p class="hint" id="privacyHint">Your entries are saved in this browser on this device. This single-file version does not sync to Firebase or other devices. Use Backup data regularly to keep a copy.</p>
+</main>
+<footer>My Life Dashboard · Personal use</footer>
+<script>
+const $=id=>document.getElementById(id);
+const today=new Date().toISOString().slice(0,10);
+let db=JSON.parse(localStorage.getItem('lifeDashboardData')||'{"expenses":[],"incomes":[],"savings":[],"activities":[],"studies":[]}');
+let lang='en';
+['expenseDate','incomeDate','savingDate','activityDate','studyDate'].forEach(id=>$(id).value=today);
+$('month').value=today.slice(0,7);
+const save=()=>localStorage.setItem('lifeDashboardData',JSON.stringify(db));
+const money=n=>'৳'+Number(n||0).toLocaleString('en-BD',{maximumFractionDigits:2});
+const monthNow=()=> $('month').value;
+function add(type,obj){db[type].unshift({id:Date.now()+Math.random(),...obj});save();render();}
+$('expenseForm').onsubmit=e=>{e.preventDefault();add('expenses',{date:$('expenseDate').value,category:$('expenseCategory').value,item:$('expenseItem').value,amount:+$('expenseAmount').value,payment:$('payment').value,note:$('expenseNote').value});e.target.reset();$('expenseDate').value=today;};
+$('incomeForm').onsubmit=e=>{e.preventDefault();add('incomes',{date:$('incomeDate').value,source:$('incomeSource').value,amount:+$('incomeAmount').value,note:$('incomeNote').value});e.target.reset();$('incomeDate').value=today;};
+$('savingForm').onsubmit=e=>{e.preventDefault();add('savings',{date:$('savingDate').value,goal:$('savingGoal').value,amount:+$('savingAmount').value});e.target.reset();$('savingDate').value=today;};
+$('activityForm').onsubmit=e=>{e.preventDefault();add('activities',{date:$('activityDate').value,name:$('activityName').value,minutes:+$('activityMinutes').value||0,note:$('activityNote').value});e.target.reset();$('activityDate').value=today;};
+$('studyForm').onsubmit=e=>{e.preventDefault();add('studies',{date:$('studyDate').value,subject:$('studySubject').value,hours:+$('studyHours').value,note:$('studyNote').value});e.target.reset();$('studyDate').value=today;};
+$('month').onchange=render;
+function render(){
+ const m=monthNow(), filter=a=>a.filter(x=>x.date?.startsWith(m));
+ let ex=filter(db.expenses),inc=filter(db.incomes),sav=filter(db.savings);
+ let sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0), ti=sum(inc),te=sum(ex),ts=sum(sav);
+ $('totalIncome').textContent=money(ti);$('totalExpense').textContent=money(te);$('remaining').textContent=money(ti-te-ts);$('totalSaving').textContent=money(ts);
+ let cats={};ex.forEach(x=>cats[x.category]=(cats[x.category]||0)+x.amount);
+ $('categorySummary').innerHTML=Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>${esc(k)}</b><span>${money(v)}</span></div><div class="bar"><span style="width:${te?Math.max(2,v/te*100):0}%"></span></div></div>`).join(''):'<div class="empty">No expenses for this month yet.</div>';
+ let rows=[...inc.map(x=>({...x,type:'Income',detail:x.source,kind:'incomes'})),...ex.map(x=>({...x,type:'Expense',detail:x.item+' · '+x.category,kind:'expenses'})),...sav.map(x=>({...x,type:'Saving',detail:x.goal,kind:'savings'})),...filter(db.activities).map(x=>({...x,type:'Activity',detail:x.name+' · '+x.minutes+' min',amount:0,kind:'activities'})),...filter(db.studies).map(x=>({...x,type:'Study',detail:x.subject+' · '+x.hours+' h',amount:0,kind:'studies'}))].sort((a,b)=>b.date.localeCompare(a.date));
+ $('records').innerHTML=rows.length?rows.map(x=>`<tr><td>${x.date}</td><td>${x.type}</td><td>${esc(x.detail||'')}</td><td class="amount">${x.amount?money(x.amount):'—'}</td><td><button class="small danger" onclick="del('${x.kind}',${x.id})">Delete</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No records for this month.</td></tr>';
+ let year=m.slice(0,4),annual=Array.from({length:12},(_,i)=>{let mm=year+'-'+String(i+1).padStart(2,'0');return {m:mm,inc:sum(db.incomes.filter(x=>x.date.startsWith(mm))),exp:sum(db.expenses.filter(x=>x.date.startsWith(mm))),sav:sum(db.savings.filter(x=>x.date.startsWith(mm)))}});
+ $('annualSummary').innerHTML=`<b>${year}</b> · Income: ${money(annual.reduce((s,x)=>s+x.inc,0))} · Expenses: ${money(annual.reduce((s,x)=>s+x.exp,0))} · Savings: ${money(annual.reduce((s,x)=>s+x.sav,0))}<div style="margin-top:10px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px">${annual.map(x=>`<div style="background:#f3f6fa;border-radius:8px;padding:8px 5px;text-align:center"><b style="font-size:11px">${x.m.slice(5)}</b><div style="font-size:10px;color:#15966a;margin-top:5px">I ${Math.round(x.inc)}</div><div style="font-size:10px;color:#d84b55">E ${Math.round(x.exp)}</div></div>`).join('')}</div>`;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function del(type,id){if(confirm(lang==='bn'?'এই রেকর্ডটি মুছবেন?':'Delete this record?')){db[type]=db[type].filter(x=>x.id!==id);save();render();}}
+function exportCSV(){let rows=[['Type','Date','Details','Category','Amount','Payment/Hours']];['incomes','expenses','savings','activities','studies'].forEach(k=>db[k].filter(x=>x.date.startsWith(monthNow())).forEach(x=>rows.push([k,x.date,x.item||x.source||x.goal||x.name||x.subject||'',x.category||'',x.amount??x.hours??'',x.payment||x.minutes||''])));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='my-life-dashboard-'+monthNow()+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='my-life-dashboard-backup.json';a.click();URL.revokeObjectURL(a.href);}
+function restoreData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!['expenses','incomes','savings','activities','studies'].every(k=>Array.isArray(d[k])))throw 0;if(confirm('Replace current data with this backup?')){db=d;save();render();}}catch{alert('Invalid backup file.');}};r.readAsText(f);e.target.value='';}
+const translations={
+ en:{subtitle:'Your daily life, money and goals — in one place',monthLabel:'Select month',exportBtn:'Export CSV',backupBtn:'Backup data',restoreLabel:'Restore backup',incomeLabel:'Monthly income',expenseLabel:'Monthly expenses',balanceLabel:'Remaining balance',savingLabel:'Savings added',expenseTitle:'➖ Add an expense',incomeTitle:'➕ Add income',savingTitle:'🎯 Add savings',activityTitle:'📅 Daily activity',studyTitle:'📚 Study tracker',summaryTitle:'📊 Monthly category summary',recordsTitle:"🧾 This month's records",dateTh:'Date',typeTh:'Type',detailsTh:'Details',amountTh:'Amount',actionTh:'Action',annualTitle:'📈 Annual overview',privacyHint:'Your entries are saved in this browser on this device. This single-file version does not sync to Firebase or other devices. Use Backup data regularly to keep a copy.'},
+ bn:{subtitle:'দৈনন্দিন জীবন, আয়-ব্যয় ও লক্ষ্য—সব এক জায়গায়',monthLabel:'মাস নির্বাচন করুন',exportBtn:'CSV ডাউনলোড',backupBtn:'ডেটা ব্যাকআপ',restoreLabel:'ব্যাকআপ ফিরিয়ে আনুন',incomeLabel:'এই মাসের আয়',expenseLabel:'এই মাসের খরচ',balanceLabel:'অবশিষ্ট টাকা',savingLabel:'এই মাসের সঞ্চয়',expenseTitle:'➖ নতুন খরচ যোগ করুন',incomeTitle:'➕ আয় যোগ করুন',savingTitle:'🎯 সঞ্চয় যোগ করুন',activityTitle:'📅 দৈনিক কাজের হিসাব',studyTitle:'📚 পড়াশোনার হিসাব',summaryTitle:'📊 খরচের খাতভিত্তিক হিসাব',recordsTitle:'🧾 এই মাসের রেকর্ড',dateTh:'তারিখ',typeTh:'ধরন',detailsTh:'বিবরণ',amountTh:'টাকা',actionTh:'কাজ',annualTitle:'📈 বার্ষিক হিসাব',privacyHint:'তোমার তথ্য এই ডিভাইসের ব্রাউজারে সংরক্ষিত থাকবে। এই HTML সংস্করণ Firebase বা অন্য ডিভাইসের সঙ্গে তথ্য সিঙ্ক করে না। নিয়মিত ব্যাকআপ রাখবে।'}
+};
+function toggleLang(){lang=lang==='en'?'bn':'en';$('langBtn').textContent=lang==='en'?'বাংলা':'English';Object.entries(translations[lang]).forEach(([k,v])=>$(k).textContent=v);document.documentElement.lang=lang;render();}
+render();
+</script>
+</body>
+</html>
